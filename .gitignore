@@ -1,1 +1,3 @@
-audio/grain-input.wav
+projects/*/audio/*.wav
+projects/*/audio/*.aiff
+projects/*/audio/*.flac

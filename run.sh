@@ -1,15 +1,45 @@
 #!/usr/bin/env bash
-# Run the grain looper entry point. Add sclang to PATH, or we fall back to the macOS app bundle.
+# Workspace dispatcher.
+#   ./run.sh                    -> list projects in projects/
+#   ./run.sh <name> [args...]   -> exec projects/<name>/run.sh [args...]
 set -euo pipefail
+
 ROOT="$(cd "$(dirname "$0")" && pwd)"
-SCLANG="${SCLANG:-}"
-if [[ -z "$SCLANG" ]] && command -v sclang >/dev/null 2>&1; then
-  SCLANG="$(command -v sclang)"
-elif [[ -z "$SCLANG" && -x "/Applications/SuperCollider.app/Contents/MacOS/sclang" ]]; then
-  SCLANG="/Applications/SuperCollider.app/Contents/MacOS/sclang"
+PROJECTS_DIR="$ROOT/projects"
+
+list_projects() {
+  echo "Available projects:"
+  if [[ ! -d "$PROJECTS_DIR" ]]; then
+    echo "  (none — projects/ does not exist)"
+    return
+  fi
+  local found=0
+  for dir in "$PROJECTS_DIR"/*/; do
+    [[ -d "$dir" ]] || continue
+    found=1
+    echo "  - $(basename "$dir")"
+  done
+  if [[ $found -eq 0 ]]; then
+    echo "  (none — create one with ./scripts/new-project.sh <name>)"
+  fi
+}
+
+if [[ $# -eq 0 ]]; then
+  list_projects
+  echo
+  echo "Usage: $0 <project-name> [args...]"
+  exit 0
 fi
-if [[ -z "$SCLANG" || ! -x "$SCLANG" ]]; then
-  echo "sclang not found. Install SuperCollider or set SCLANG=/path/to/sclang" >&2
+
+NAME="$1"
+shift
+PROJECT_RUN="$PROJECTS_DIR/$NAME/run.sh"
+
+if [[ ! -x "$PROJECT_RUN" ]]; then
+  echo "No runnable project at $PROJECT_RUN" >&2
+  echo >&2
+  list_projects >&2
   exit 1
 fi
-exec "$SCLANG" "$ROOT/main.scd"
+
+exec "$PROJECT_RUN" "$@"
